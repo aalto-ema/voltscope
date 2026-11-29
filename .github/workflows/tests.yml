@@ -1,17 +1,26 @@
 name: Tests
 on:
-  push:
+  workflow_dispatch:
   pull_request:
+    paths:
+      - '*.py'
+      - 'tests/**'
+      - '.github/workflows/tests.yml'
+      - 'requirements.txt'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
-        python: ['3.11', '3.13']
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["macos-latest","windows-latest"]' || '["windows-latest"]') }}
+        python: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["3.11","3.13"]' || '["3.13"]') }}
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
